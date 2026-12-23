@@ -5,8 +5,9 @@ const LAZY_LIBS = {
   jszip: 'lib/jszip.js', xlsx: 'lib/xlsx.js', pptxgenjs: 'lib/pptxgenjs.js', mammoth: 'lib/mammoth.js',
   jspdf: 'lib/jspdf.js', autotable: 'lib/jspdf-autotable.js', html2canvas: 'lib/html2canvas.js', enc: 'lib/pdf-lib-enc.js',
 };
-const SHARED = { organizer: 'js/shared/page-organizer.js', stage: 'js/shared/stage.js', ocr: 'js/shared/ocr.js', srgb: 'js/shared/srgb.js' };
+const SHARED = { scanimage: 'js/tools/scan-image.js', organizer: 'js/shared/page-organizer.js', stage: 'js/shared/stage.js', ocr: 'js/shared/ocr.js', srgb: 'js/shared/srgb.js' };
 const TOOL_DEPS = {
+  'scan-to-pdf': { shared: ['scanimage'] },
   'ocr-pdf': { shared: ['ocr'] },
   'pdf-to-pdfa': { shared: ['ocr', 'srgb'] },
   'pdf-forms': { shared: ['stage'] },

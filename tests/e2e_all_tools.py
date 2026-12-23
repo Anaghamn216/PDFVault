@@ -23,9 +23,11 @@ with sync_playwright() as p:
         try:
             pg.evaluate("goHome()")
             pg.evaluate(f"openWorkspace('{id}')"); pg.wait_for_timeout(500)
-            pg.click('text=Try sample',timeout=3000); pg.wait_for_timeout(2500)
+            if id=='scan-to-pdf': pg.evaluate("loadSampleForTool()")  # the scanner has its own controls
+            else: pg.click('text=Try sample',timeout=3000)
+            pg.wait_for_timeout(2500)
             try:
-                with pg.expect_download(timeout=25000) as d: pg.click('#action-btn',timeout=3000)
+                with pg.expect_download(timeout=25000) as d: pg.click('.scn [data-act=create]' if id=='scan-to-pdf' else '#action-btn',timeout=3000)
                 f=d.value; path=f'/tmp/pdftools_out_{id}_{f.suggested_filename}'; f.save_as(path)
                 status='PASS'; detail=f.suggested_filename+f' {pathlib.Path(path).stat().st_size}B'
             except Exception as e:

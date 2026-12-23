@@ -1,0 +1,152 @@
+/* v5: solid backgrounds, calmer home screen, per-tool animations */
+html:root[data-mode="light"][data-tint="lavender"]{--bg:240 234 250;--surf:255 255 255;--surf2:244 240 251;--line:220 212 235}
+html:root[data-mode="dark"][data-tint="lavender"]{--bg:19 14 33;--surf:29 22 48;--surf2:41 32 64;--line:64 52 94}
+html:root[data-mode="light"][data-tint="white"]{--bg:255 255 255;--surf:255 255 255;--surf2:243 244 246;--line:222 224 229}
+html:root[data-mode="dark"][data-tint="white"]{--bg:10 10 12;--surf:20 20 23;--surf2:30 30 35;--line:50 50 58}
+html:root[data-mode="light"][data-tint="sky"]{--bg:228 242 253;--surf:255 255 255;--surf2:238 247 254;--line:203 224 240}
+html:root[data-mode="dark"][data-tint="sky"]{--bg:8 20 33;--surf:15 31 49;--surf2:24 44 66;--line:42 66 92}
+html:root[data-mode="light"][data-tint="mint"]{--bg:228 246 236;--surf:255 255 255;--surf2:239 250 243;--line:201 229 213}
+html:root[data-mode="dark"][data-tint="mint"]{--bg:8 24 18;--surf:15 36 28;--surf2:24 50 40;--line:42 74 60}
+html:root[data-mode="light"][data-tint="peach"]{--bg:255 238 227;--surf:255 255 255;--surf2:255 245 238;--line:240 214 197}
+html:root[data-mode="dark"][data-tint="peach"]{--bg:31 18 11;--surf:45 28 19;--surf2:60 40 29;--line:90 62 46}
+html:root[data-mode="light"][data-tint="rose"]{--bg:253 232 238;--surf:255 255 255;--surf2:254 241 245;--line:239 207 217}
+html:root[data-mode="dark"][data-tint="rose"]{--bg:32 13 21;--surf:46 22 32;--surf2:62 32 45;--line:92 52 68}
+html:root[data-mode="light"][data-tint="sand"]{--bg:246 241 228;--surf:255 255 255;--surf2:250 246 236;--line:227 218 195}
+html:root[data-mode="dark"][data-tint="sand"]{--bg:24 21 12;--surf:36 32 21;--surf2:50 45 31;--line:76 68 48}
+html:root[data-mode="light"][data-tint="slate"]{--bg:230 234 241;--surf:255 255 255;--surf2:239 242 247;--line:206 213 224}
+html:root[data-mode="dark"][data-tint="slate"]{--bg:15 23 36;--surf:25 35 52;--surf2:36 48 68;--line:58 74 100}
+
+/* ---- solid surfaces (no gradients or blur: also much smoother to scroll) ---- */
+.bg-blobs{display:none!important}
+html:root[data-mode] body{background:rgb(var(--bg))}
+html:root[data-mode][data-accent]{--btn2:var(--btn1);--brand2:var(--brand);--g2:var(--g1)}
+*,*:before,*:after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header.topbar,#bottom-nav{background:rgb(var(--surf))!important}
+html body .card,html body .recent-item,html body .tb-search,html body .hdr-btn,html body .live-badge,html body .cmd input,html body .quick button,html body #cat-chips-m.cat-tabs{background:rgb(var(--surf))!important}
+html body .tool-card{background:rgb(var(--surf))!important}
+html body .btn-primary,html body .chip-active{background:rgb(var(--btn1))!important;color:rgb(var(--on-btn))!important}
+html body .hero h1 span:last-child{background:none;color:rgb(var(--brand));-webkit-text-fill-color:currentColor}
+html body .tool-card .icon-badge{background:var(--cc)!important}
+.icon-badge[class*="cat-"]{background-image:none}
+
+/* ---- shorter home screen ---- */
+.hero{padding:30px 0 20px!important}.hero h1{margin-top:14px!important;font-size:clamp(1.9rem,5vw,3.2rem)!important}
+.hero h1 span{display:inline!important;margin:0 .14em}.hero .cmd{margin-top:18px}
+.quick-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:36rem;margin:0 auto 24px}
+.quick-links button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:1px solid rgb(var(--line));border-radius:var(--r-card);background:rgb(var(--surf));color:rgb(var(--ink));font-weight:700;font-size:.82rem;cursor:pointer;transition:transform .18s,border-color .18s}
+.quick-links i{font-size:1.35rem;color:rgb(var(--brand))}
+.quick-links button:hover{border-color:rgb(var(--brand));transform:translateY(-2px)}.quick-links button:active{transform:scale(.96)}
+@media (max-width:760px){
+  .hero{padding:16px 0 14px!important}
+  #tools-container .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+  #tools-container .tool-card{min-height:0;padding:14px}
+  #tools-container .tool-card p,#tools-container .t-meta,#tools-container .go-pill{display:none}
+  #tools-container .tool-card h3{font-size:.9rem;margin:0}
+  html #ws-icon{display:inline-flex}
+}
+
+/* ---- theme picker ---- */
+.tints{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}
+.tint{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px;border:2px solid transparent;border-radius:14px;background:none;color:rgb(var(--ink));font-size:.72rem;font-weight:700;cursor:pointer}
+.tint span{display:block;width:100%;height:38px;border-radius:10px;border:1px solid rgb(var(--line))}
+.tint.on{border-color:rgb(var(--brand))}
+.swatch span{background-image:none}
+.theme-h{font-weight:800;font-size:.85rem;margin:14px 0 8px}
+
+/* ---- motion ---- */
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#home-view:not(.hidden),#workspace-view:not(.hidden),#workflow-view:not(.hidden),#privacy-view:not(.hidden),#files-view:not(.hidden){animation:viewIn .25s ease-out}
+#tools-container .tool-card{animation:viewIn .35s ease-out both}
+#tools-container .tool-card:nth-child(2){animation-delay:.04s}#tools-container .tool-card:nth-child(3){animation-delay:.08s}#tools-container .tool-card:nth-child(4){animation-delay:.12s}#tools-container .tool-card:nth-child(n+5){animation-delay:.16s}
+.tool-card:active{transform:scale(.97)!important}
+.modal-overlay.open .modal-box{animation:viewIn .22s ease-out}
+.toast{animation:viewIn .22s ease-out}
+.thumb-card{animation:viewIn .3s ease-out}
+#download-card:not(.hidden){animation:a-pop .4s ease-out}
+.work-anim{display:none;justify-content:center;padding:6px 0 10px}
+.work-anim .icon-badge{width:64px;height:64px;font-size:1.8rem;background:rgb(var(--brand)/.14);color:rgb(var(--brand))}
+body.busy .work-anim{display:flex}
+[data-tool] .icon-badge i{display:inline-block}
+
+@keyframes a-pop{0%{transform:scale(.9);opacity:0}70%{transform:scale(1.03);opacity:1}100%{transform:none}}
+@keyframes a-join{0%,100%{transform:none}40%{transform:scale(.65) rotate(-8deg)}70%{transform:scale(1.15)}}
+@keyframes a-snip{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-24deg)}40%,80%{transform:rotate(12deg)}}
+@keyframes a-shake{0%,100%{transform:none}20%,60%{transform:rotate(-14deg)}40%,80%{transform:rotate(14deg)}}
+@keyframes a-lift{0%,100%{transform:none}45%{transform:translate(5px,-6px)}}
+@keyframes a-shuffle{0%,100%{transform:none}25%{transform:translateX(-5px)}50%{transform:translateY(-5px)}75%{transform:translateX(5px)}}
+@keyframes a-flash{0%,100%{transform:none;opacity:1}35%{transform:scale(1.2);opacity:.25}55%{opacity:1}}
+@keyframes a-squeeze{0%,100%{transform:none}45%{transform:scale(1.2,.55)}70%{transform:scale(.9,1.1)}}
+@keyframes a-fix{0%,100%{transform:none}30%{transform:rotate(-35deg)}65%{transform:rotate(25deg)}}
+@keyframes a-scan{0%,100%{transform:none}30%{transform:translateY(-6px)}70%{transform:translateY(6px)}}
+@keyframes a-develop{0%{transform:none}40%{transform:scale(.7);opacity:.3}100%{transform:none;opacity:1}}
+@keyframes a-flip{0%{transform:none}50%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+@keyframes a-rows{0%,100%{transform:none}35%{transform:scaleY(.6)}70%{transform:scaleY(1.2)}}
+@keyframes a-slide{0%{transform:none}35%{transform:translateX(9px);opacity:0}36%{transform:translateX(-9px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes a-drop{0%,100%{transform:none}40%{transform:translateY(6px)}70%{transform:translateY(-3px)}}
+@keyframes a-stack{0%{transform:none}30%{transform:translate(-5px,-5px) rotate(-12deg)}65%{transform:translate(3px,2px) rotate(6deg)}100%{transform:none}}
+@keyframes a-grow{0%,100%{transform:none}50%{transform:scale(1.3)}}
+@keyframes a-pulse{0%,100%{transform:none}25%,75%{transform:scale(1.22)}50%{transform:scale(.9)}}
+@keyframes a-spin{to{transform:rotate(360deg)}}
+@keyframes a-count{0%,100%{transform:none}30%{transform:translateY(-6px)}55%{transform:translateY(3px)}}
+@keyframes a-stamp{0%,100%{transform:none}35%{transform:translateY(-8px) scale(1.15)}55%{transform:translateY(3px) scale(.88)}}
+@keyframes a-trim{0%,100%{transform:none}40%{transform:scale(.68)}60%{transform:scale(.68) rotate(8deg)}}
+@keyframes a-write{0%,100%{transform:none}20%{transform:translate(-4px,2px) rotate(-10deg)}40%{transform:translate(0,-2px)}60%{transform:translate(4px,2px) rotate(8deg)}80%{transform:translate(6px,-1px)}}
+@keyframes a-tick{0%,100%{transform:none}30%{transform:translateX(-4px) scale(1.1)}60%{transform:translateY(-5px)}}
+@keyframes a-unlock{0%,100%{transform:none}30%{transform:translateY(-7px) rotate(-12deg)}60%{transform:translateY(1px)}}
+@keyframes a-rub{0%,100%{transform:none}25%,65%{transform:translateX(-7px) rotate(-8deg)}45%,85%{transform:translateX(7px) rotate(8deg)}}
+@keyframes a-mirror{0%,100%{transform:none}50%{transform:scaleX(-1)}}
+
+[data-tool="merge"]{--anim:a-join}
+[data-tool="split"]{--anim:a-snip}
+[data-tool="remove-pages"]{--anim:a-shake}
+[data-tool="extract-pages"]{--anim:a-lift}
+[data-tool="organize-pdf"]{--anim:a-shuffle}
+[data-tool="scan-to-pdf"]{--anim:a-flash}
+[data-tool="compress"]{--anim:a-squeeze}
+[data-tool="repair"]{--anim:a-fix}
+[data-tool="ocr-pdf"]{--anim:a-scan}
+[data-tool="pdf-to-jpg"]{--anim:a-develop}
+[data-tool="pdf-to-word"]{--anim:a-flip}
+[data-tool="pdf-to-excel"]{--anim:a-rows}
+[data-tool="pdf-to-ppt"]{--anim:a-slide}
+[data-tool="pdf-to-pdfa"]{--anim:a-drop}
+[data-tool="jpg-to-pdf"]{--anim:a-stack}
+[data-tool="word-to-pdf"]{--anim:a-flip}
+[data-tool="excel-to-pdf"]{--anim:a-rows}
+[data-tool="ppt-to-pdf"]{--anim:a-grow}
+[data-tool="html-to-pdf"]{--anim:a-pulse}
+[data-tool="rotate-pdf"]{--anim:a-spin}
+[data-tool="page-numbers"]{--anim:a-count}
+[data-tool="watermark"]{--anim:a-stamp}
+[data-tool="crop-pdf"]{--anim:a-trim}
+[data-tool="edit-pdf"]{--anim:a-write}
+[data-tool="pdf-forms"]{--anim:a-tick}
+[data-tool="unlock-pdf"]{--anim:a-unlock}
+[data-tool="protect-pdf"]{--anim:a-shake}
+[data-tool="sign-pdf"]{--anim:a-write}
+[data-tool="redact-pdf"]{--anim:a-rub}
+[data-tool="compare-pdf"]{--anim:a-mirror}
+/* plays once as a card appears (so phones see it), again on hover / touch, gently in the open tool, and while working */
+.tool-card[data-tool] .icon-badge i{animation:var(--anim) 1s ease-in-out .35s 1}
+.tool-card[data-tool]:hover .icon-badge i,.tool-card[data-tool]:focus-visible .icon-badge i,.tool-card[data-tool]:active .icon-badge i{animation:var(--anim) 1s ease-in-out infinite}
+#workspace-view[data-tool] #ws-icon i{animation:var(--anim) 1.2s ease-in-out .2s 2}
+body.busy .work-anim i{animation:var(--anim) 1s ease-in-out infinite}
+.reduce-motion *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media (max-width:760px){html body #cat-chips-m.cat-tabs{justify-content:flex-start!important;width:100%}}
+
+/* v7: phone category tabs — every tab visible (no sideways scrolling), filtered tools shown at once */
+@media (max-width:760px){
+  html body .tabs-wrap{position:static}
+  html body #cat-chips-m.cat-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible!important;border-radius:20px!important;width:100%;max-width:100%}
+  html body #cat-chips-m.cat-tabs .chip{width:100%;min-width:0;min-height:42px;margin:0;padding:0 2px!important;justify-content:center;text-align:center;white-space:nowrap;font-size:.76rem}
+  html body #cat-chips-m.cat-tabs .chip:first-child{grid-column:span 2}
+  .recent-grid>:nth-child(n+5){display:none}
+}
+@media (max-width:359px){html body #home-view h1{font-size:1.6rem!important}}
+@media (max-width:760px){
+  /* Organize / Rotate / Remove page cards: keep the page buttons inside the card */
+  html body .thumb-card>div:first-child>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));width:100%;gap:5px}
+  html body .thumb-card :is(.btn-icon,.btn-icon-danger){width:100%!important;height:36px!important;min-height:36px!important;padding:0}
+}
+#home-view:has(#cat-chips-m .chip-active:not(:first-child)) :is(#recent-box,.quick-links){display:none}
