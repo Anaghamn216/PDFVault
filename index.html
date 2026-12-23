@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src blob: data:; worker-src 'self' blob:; manifest-src 'self'; connect-src data: blob:; frame-src about:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light dark" />
+<meta name="referrer" content="no-referrer" />
+<title>PDFVault — Your Documents. Your Device. Your Privacy.</title>
+<meta name="description" content="PDFVault: 30 offline PDF tools. Your Documents. Your Device. Your Privacy." />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#f6f4ef" />
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg?v=3" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png?v=3" />
+<link rel="apple-touch-icon" href="assets/icon-180.png?v=3" />
+
+<link rel="stylesheet" href="css/fonts-icons.css" />
+<link rel="stylesheet" href="css/tailwind.css" />
+<link rel="stylesheet" href="css/theme.css" />
+<link rel="stylesheet" href="css/features.css" />
+<link rel="stylesheet" href="css/design.css" />
+<link rel="stylesheet" href="css/icons.css" />
+<link rel="stylesheet" href="css/mobile.css" />
+<link rel="stylesheet" href="css/v5.css" />
+
+</head>
+<body class="flex min-h-screen flex-col">
+<div class="bg-blobs" aria-hidden="true"></div>
+
+<!-- ============ HEADER ============ -->
+<header class="topbar" id="topbar">
+  <div class="tb-in">
+    <button type="button" class="tb-brand" onclick="showView('home')" aria-label="PDFVault home"><img src="assets/icon-64.png?v=3" width="30" height="30" alt="" /><span class="brand-name">PDFVault</span></button>
+    <nav class="tb-nav" aria-label="Main"><button type="button" data-nav="home" onclick="navClick('home')">Tools</button><button type="button" data-nav="files" onclick="navClick('files')">My Files</button><button type="button" data-nav="workflow" onclick="navClick('workflow')">Workflow</button><button type="button" data-nav="privacy" onclick="navClick('privacy')">Privacy</button></nav>
+    <div class="tb-right">
+      <button type="button" class="tb-search" onclick="palOpen()" aria-label="Search tools"><i class="fa-solid fa-magnifying-glass"></i><span>Search</span><kbd id="tb-kbd">Ctrl K</kbd></button>
+      <button type="button" class="hdr-btn" onclick="openThemes()" aria-label="Choose theme" title="Theme"><i class="fa-solid fa-palette"></i></button>
+      <button type="button" id="theme-btn" class="hdr-btn" onclick="toggleTheme()" aria-label="Toggle theme"><i class="fa-solid fa-moon"></i></button>
+      <button type="button" class="hdr-btn" onclick="openSettings()" aria-label="Settings" title="Settings"><i class="fa-solid fa-gear"></i></button>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1">
+  <!-- ============ HOME ============ -->
+  <div id="home-view" class="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+    <section class="hero">
+      <span class="live-badge"><span class="live-dot"></span><span id="offline-text">Offline-ready · Nothing uploaded</span></span>
+      <h1><span class="dim">Your Documents.</span><span class="dim">Your Device.</span><span>Your Privacy.</span></h1>
+      <div class="cmd">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="search-input" type="search" autocomplete="off" placeholder="Search 30 tools…" oninput="renderToolGrid()" aria-label="Search tools" />
+      </div>
+      <button type="button" id="install-btn" class="btn-soft hidden !px-5 !py-2.5 text-sm" onclick="installApp()"><i class="fa-solid fa-smartphone"></i> Install app</button>
+    </section>
+    <div class="tabs-wrap"><nav id="cat-chips" class="hidden" aria-hidden="true"></nav><nav id="cat-chips-m" class="cat-tabs" aria-label="Tool categories"></nav></div>
+    <div id="recent-box" class="mb-10"></div>
+    <div id="tools-container" class="space-y-12"></div>
+  </div>
+
+  <!-- ============ WORKSPACE ============ -->
+  <div id="workspace-view" class="mx-auto hidden max-w-6xl px-4 pb-6 pt-6 sm:px-6">
+    <div class="card mb-6 flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+      <div class="flex min-w-0 items-center gap-3.5">
+        <button type="button" onclick="goHome()" class="btn-icon !h-11 !w-11 shrink-0" title="Back to all tools" aria-label="Back to all tools"><i class="fa-solid fa-arrow-left"></i></button>
+        <span id="ws-icon" class="icon-badge !h-12 !w-12 shrink-0"></span>
+        <div class="min-w-0">
+          <h2 id="ws-title" class="truncate text-xl font-extrabold tracking-tight sm:text-2xl">Tool</h2>
+          <p id="ws-subtitle" class="line-clamp-2 text-xs text-mut sm:text-sm"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="loadSampleForTool()" class="btn-soft !px-4 !py-2 text-xs"><i class="fa-solid fa-wand-magic-sparkles"></i> Try sample</button>
+        <button type="button" onclick="resetWorkspace()" class="btn-soft !px-4 !py-2 text-xs"><i class="fa-solid fa-rotate-right"></i> Reset</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div class="space-y-6 lg:col-span-8">
+        <div id="dropzone" class="dropzone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDropFiles(event)">
+          <input id="file-picker" type="file" class="hidden" onchange="onFilePicked(event)" />
+          <div class="dz-icon mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-brand/10 text-3xl text-brand"><i class="fa-solid fa-file-arrow-up"></i></div>
+          <button type="button" id="select-files-btn" onclick="$('file-picker').click()" class="btn-primary !px-9 !py-4 text-base">Select file</button>
+          <div class="mt-3"><button type="button" onclick="pickFromMyFiles()" class="btn-soft !px-4 !py-2 text-xs"><i class="fa-solid fa-folder-open"></i> Choose from My Files</button></div>
+          <p id="dropzone-hint" class="mt-4 text-sm text-mut">or drop files here &middot; processed locally on your device</p>
+        </div>
+
+        <div id="files-card" class="card hidden p-5">
+          <div class="mb-3 flex items-center justify-between px-1">
+            <h3 class="text-sm font-bold">Selected files <span class="ml-1 rounded-full bg-brand/10 px-2.5 py-0.5 text-xs text-brand" id="files-count">0</span></h3>
+            <button type="button" id="add-more-btn" onclick="$('file-picker').click()" class="text-xs font-bold text-brand hover:underline">+ Add more</button>
+          </div>
+          <div id="files-list" class="space-y-2"></div>
+        </div>
+
+        <div id="preview-card" class="card hidden p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <h3 id="preview-heading" class="px-1 text-sm font-bold">Preview</h3>
+            <div id="preview-toolbar" class="flex items-center gap-2"></div>
+          </div>
+          <div id="preview-body"></div>
+        </div>
+      </div>
+
+      <aside class="lg:col-span-4">
+        <div class="card sticky top-28 space-y-5 p-5">
+          <h3 id="sidebar-heading" class="px-1 text-base font-extrabold">Options</h3>
+          <div id="options-panel" class="space-y-4 text-sm"></div>
+
+          <div id="progress-wrapper" class="hidden space-y-2">
+            <div class="work-anim" aria-hidden="true"><span class="icon-badge"><i id="work-ico" class="fa-solid fa-gear"></i></span></div>
+            <div class="flex justify-between px-1 text-xs font-semibold text-mut"><span id="progress-status">Working&hellip;</span><span id="progress-percent">0%</span></div>
+            <div class="h-3 w-full overflow-hidden rounded-full bg-surf2"><div id="progress-fill" class="h-full rounded-full transition-all duration-150" style="width:0%;background:linear-gradient(100deg,rgb(var(--brand)),rgb(var(--brand2)))"></div></div>
+          </div>
+
+          <button type="button" id="action-btn" onclick="runCurrentTool()" class="btn-primary w-full !py-4 text-base">
+            <span id="action-btn-label">Process</span><i class="fa-solid fa-circle-arrow-right"></i>
+          </button>
+
+          <button type="button" id="cancel-btn" onclick="jobCtl.cancel = true; this.textContent = 'Cancelling…'" class="btn-soft hidden w-full !py-3 text-sm"><i class="fa-solid fa-ban"></i> Cancel</button>
+
+          <div id="download-card" class="hidden space-y-3 rounded-3xl bg-ok/10 p-4">
+            <div class="flex items-center gap-2 text-sm font-bold text-ok"><i class="fa-solid fa-circle-check text-lg"></i> Done &mdash; your file is ready</div>
+            <p id="download-summary" class="text-xs leading-relaxed text-ink/80"></p>
+            <button type="button" id="download-again-btn" class="btn-ok w-full !py-2.5 text-sm"><i class="fa-solid fa-download"></i> Download</button>
+            <button type="button" id="save-files-btn" class="btn-soft w-full !py-2.5 text-sm"><i class="fa-solid fa-folder-plus"></i> Save to My Files</button>
+            <button type="button" id="share-btn" class="btn-soft hidden w-full !py-2.5 text-sm"><i class="fa-solid fa-share-2"></i> Share</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<footer class="mx-auto w-full max-w-6xl px-4 pb-8 pt-10 sm:px-6">
+  <div class="nav-pill flex flex-col items-center justify-between gap-2 px-6 py-3.5 text-xs text-mut sm:flex-row">
+    <span><strong class="text-ink">PDFVault</strong> &middot; runs entirely in your browser &middot; <button type="button" onclick="openDpdpNotice()" class="font-bold text-brand underline">Privacy &amp; DPDP Act Notice</button></span>
+    <span><i class="fa-solid fa-lock mr-1 text-ok"></i> No uploads, ever.</span>
+  </div>
+</footer>
+
+
+<div class="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+  <p id="credit-note" class="rounded-2xl border border-line bg-surf px-5 py-4 text-center text-xs leading-relaxed text-mut">
+    <strong class="text-ink">PDFVault</strong> is designed by <strong class="text-ink">Anagha M N</strong> with the help of <strong class="text-ink">Claude</strong>.
+    Your files and data are <strong class="text-ink">never uploaded anywhere</strong> &mdash; everything is processed on your own device.
+    This app is made for <strong class="text-ink">educational and experimental purposes only</strong> and is <strong class="text-ink">not for commercial use</strong>.
+  </p>
+</div>
+
+<div id="toast-box" class="pointer-events-none fixed bottom-5 right-4 z-50 flex max-w-[92vw] flex-col items-end gap-2 sm:right-6"></div>
+
+<!-- Inline libraries (all bundled: no CDN, no network) -->
+
+<!-- ============ DPDP ACT, 2023 NOTICE ============ -->
+<style>
+#dpdp-overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(10,10,25,.6)}
+#dpdp-overlay.open{display:flex}
+#dpdp-box{max-width:720px;width:100%;max-height:92vh;overflow:auto;background:rgb(var(--surf,255 255 255));color:rgb(var(--ink,20 20 40));border:1px solid rgba(128,128,128,.3);border-radius:24px;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#dpdp-box h2{font-size:1.25rem;font-weight:800;margin:0 0 2px}
+#dpdp-box h3{font-size:.9rem;font-weight:800;margin:14px 0 4px}
+#dpdp-box p,#dpdp-box li{font-size:.85rem;line-height:1.55}
+#dpdp-box ul{margin:0;padding-left:1.1rem;list-style:disc}
+#dpdp-box .hi{opacity:.85;border-left:3px solid rgb(var(--brand,109 93 252));padding-left:10px;margin-top:8px}
+#dpdp-box .fid{background:rgba(128,128,128,.12);border-radius:12px;padding:8px 12px;font-size:.8rem}
+#dpdp-ok{margin-top:16px;width:100%;padding:12px;border-radius:999px;border:0;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,rgb(var(--brand,109 93 252)),rgb(var(--brand2,236 72 153)))}
+#dpdp-ok:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<div id="dpdp-overlay" role="dialog" aria-modal="true" aria-labelledby="dpdp-title">
+  <div id="dpdp-box">
+    <h2 id="dpdp-title">Privacy Notice &mdash; Digital Personal Data Protection Act, 2023 (India)</h2>
+    <p style="opacity:.7;font-size:.75rem">Notice under Section 5 of the DPDP Act, 2023 &middot; Version 1.1</p>
+
+    <h3>1. What this app does with your data</h3>
+    <p><strong>Nothing leaves your device.</strong> PDFVault processes every file (and any text, images, signatures, passwords or camera frames you provide) entirely inside your browser. The operator of this app does not receive, collect, store, share or sell your files or personal data. The app has no accounts, servers, analytics, cookies or advertising, and its built-in security policy blocks all network requests.</p>
+
+    <h3>2. Personal data and purpose</h3>
+    <ul>
+      <li><strong>Documents &amp; inputs you choose:</strong> held in your browser&rsquo;s memory only for the task you start, solely to produce the output you asked for. They are discarded when you reset, close or reload the page.</li>
+      <li><strong>My Files (optional):</strong> documents you import or save into a folder are stored in this browser on this device until you delete them or clear site data. They are not encrypted by the app, so avoid this on a shared device.</li>
+      <li><strong>Local preferences:</strong> small settings saved in your browser&rsquo;s local storage &mdash; notice acknowledgement, theme, reduce-motion, and your recently-used tool names with counts (never file names or contents). Clear them any time in Settings or your browser.</li>
+    </ul>
+
+    <h3>3. Your responsibilities</h3>
+    <p>Only process documents you are authorised to access. Documents may contain other people&rsquo;s personal data; you are responsible for handling the generated files lawfully. Downloaded outputs are saved on your device and are not tracked by this app. Redaction, password protection and signature features are provided as tools; please verify their output before sharing.</p>
+
+    <h3>4. Your rights as a Data Principal</h3>
+    <p>Under Sections 11&ndash;14 of the Act you may seek information about processing, correction and erasure, grievance redressal, and may nominate another person to exercise rights. Because no personal data is collected by the operator, there is no operator-held data to access or erase; local data can be removed by clearing site data in your browser. Consent (Section 6) may be withdrawn at any time by closing the app and clearing site data. You may also complain to the Data Protection Board of India after exhausting grievance redressal.</p>
+
+    <h3>5. Data Fiduciary &amp; grievance contact</h3>
+    <div class="fid" id="dpdp-fid"></div>
+
+    <p class="hi"><strong>हिंदी सारांश:</strong> यह ऐप आपकी सभी फ़ाइलें केवल आपके डिवाइस/ब्राउज़र में प्रोसेस करता है। कोई फ़ाइल या व्यक्तिगत डेटा किसी सर्वर पर अपलोड, संग्रहित या साझा नहीं किया जाता। ऐप केवल यह याद रखने के लिए एक स्थानीय संकेत सहेजता है कि आपने यह सूचना देख ली है।</p>
+    <p style="font-size:.72rem;opacity:.65;margin-top:10px">This notice is informational and not legal advice. This app is an educational and experimental project, not for commercial use.</p>
+    <button id="dpdp-ok" type="button">I have read and understood</button>
+  </div>
+</div>
+
+<div id="settings-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="set-title">
+  <div class="modal-box wide">
+    <div class="set-head"><h2 id="set-title"><i class="fa-solid fa-gear"></i> Settings</h2><button type="button" id="set-close" class="hdr-btn" onclick="closeSettings()" aria-label="Close settings"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="set-tabs" role="tablist" id="set-tabs"></div>
+    <div id="settings-body" class="set-body"></div>
+  </div>
+</div>
+<script src="lib/pdf.worker.js"></script>
+<script src="lib/pdf-lib.js"></script>
+<script src="lib/pdf.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/registry.js"></script>
+<script src="js/core/workspace.js"></script>
+<script src="js/core/preview.js"></script>
+<script src="js/core/samples.js"></script>
+<script src="js/core/jobs.js"></script>
+<script src="js/core/guard.js"></script>
+<script src="js/core/boot.js"></script>
+<script src="js/core/loader.js"></script>
+<script src="js/core/ux.js"></script>
+<script src="js/core/settings.js"></script>
+<script src="js/features/registry-ext.js"></script>
+<script src="js/features/activity.js"></script>
+<script src="js/features/nav.js"></script>
+<script src="js/features/search.js"></script>
+<script src="js/features/workflow.js"></script>
+<script src="js/features/viewer.js"></script>
+<script src="js/features/privacy.js"></script>
+<script src="js/features/myfiles.js"></script>
+<script src="js/features/install.js"></script>
+<script src="js/core/dpdp.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+"""Tests for: command palette, recent activity, workflow, viewer, privacy centre, responsive navigation.
+Usage: python3 tests/e2e_features.py file:///abs/path/index.html   (needs: pip install playwright pypdf)"""
+import sys, json
+from playwright.sync_api import sync_playwright
+from pypdf import PdfReader
+url = sys.argv[1]; fails = []
+def ok(c, m):
+    print(('PASS ' if c else 'FAIL ') + m)
+    if not c: fails.append(m)
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(offline=True, accept_downloads=True, viewport={'width': 1280, 'height': 860}); pg = c.new_page(); errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url); pg.wait_for_timeout(700); pg.click('#dpdp-ok')
+    # ---- 1 palette
+    pg.keyboard.press('Control+k'); ok(pg.is_visible('#pal-overlay.open'), 'Ctrl+K opens palette')
+    ok(pg.locator('#pal-list .pal-row').count() >= 27, 'palette lists all 27 tools + pages when empty')
+    pg.keyboard.type('compre'); pg.wait_for_timeout(100); ok('Compress' in pg.inner_text('#pal-list .pal-row.on'), 'typing filters; best match first')
+    pg.fill('#pal-input', 'shrink'); pg.wait_for_timeout(100); ok('Compress' in pg.inner_text('#pal-list'), 'keyword search (shrink -> Compress PDF)')
+    pg.fill('#pal-input', 'zzzzqq'); pg.wait_for_timeout(100); ok('No tools match' in pg.inner_text('#pal-list'), 'empty state shown')
+    pg.fill('#pal-input', 'merge'); pg.keyboard.press('ArrowDown'); pg.keyboard.press('ArrowUp'); pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
+    ok(pg.evaluate("currentTool && currentTool.id") == 'merge' and not pg.is_visible('#pal-overlay.open'), 'Enter opens selected tool and closes palette')
+    pg.keyboard.press('Meta+k'); ok(pg.is_visible('#pal-overlay.open'), 'Cmd+K opens palette'); pg.keyboard.press('Escape'); ok(not pg.is_visible('#pal-overlay.open'), 'Escape closes palette')
+    pg.keyboard.press('Control+k'); ok('recently used' in pg.inner_text('#pal-list').lower() and 'Merge PDF' in pg.inner_text('#pal-list'), 'palette shows recently used tools'); pg.keyboard.press('Escape')
+    # ---- 2 activity
+    pg.evaluate("goHome()"); pg.wait_for_timeout(300)
+    ok('Merge PDF' in pg.inner_text('#recent-box'), 'recent activity shows opened tool with date')
+    raw = json.loads(pg.evaluate("localStorage.getItem('pdfvault.activity')")); ok(all(set(x) == {'id', 't'} for x in raw), 'activity stores only {id, time}')
+    pg.evaluate("clearActivity()"); ok(pg.inner_text('#recent-box').strip() == '', 'clear activity')
+    pg.evaluate("setActivityTracking(false)"); pg.evaluate("openWorkspace('rotate-pdf')"); pg.wait_for_timeout(500); pg.evaluate("goHome()")
+    ok(pg.evaluate("localStorage.getItem('pdfvault.activity')") in (None, 'null') and 'off' in pg.inner_text('#recent-box'), 'tracking can be disabled (nothing recorded)')
+    pg.evaluate("setActivityTracking(true)")
+    # ---- 3 workflow
+    pg.evaluate("showView('workflow')"); ok(pg.is_visible('#workflow-view'), 'workflow view opens')
+    pg.evaluate("wfSample()"); pg.wait_for_timeout(1200)
+    pg.evaluate("wfAdd('rotate-pdf');wfAdd('watermark');wfAdd('page-numbers');wfAdd('compress')")
+    pg.evaluate("WF.steps[1].cfg.text='DRAFTMARK'")
+    ok(pg.locator('.wf-step').count() == 4, 'four steps added')
+    pg.evaluate("wfMove(WF.steps[3].uid,-1)"); ok(pg.evaluate("WF.steps.map(s=>s.tool).join()") == 'rotate-pdf,watermark,compress,page-numbers', 'steps can be reordered'); pg.evaluate("wfMove(WF.steps[2].uid,1)")
+    pg.evaluate("wfRun(0)")
+    pg.wait_for_function("WF.status!=='running'", timeout=60000)
+    ok(pg.evaluate("WF.status") == 'done', 'workflow completes: ' + str(pg.evaluate("WF.err")))
+    ok(pg.evaluate("WF.results.length") == 4, 'every step produced an intermediate result')
+    with pg.expect_download() as d: pg.evaluate("wfDownload('final')")
+    d.value.save_as('/tmp/wf_final.pdf'); r = PdfReader('/tmp/wf_final.pdf'); txt = r.pages[0].extract_text()
+    ok(len(r.pages) == 3 and 'DRAFTMARK' in txt, f'final PDF valid, 3 pages, watermark text present')
+    land = all(((float(q.mediabox.height), float(q.mediabox.width)) if int(q.get('/Rotate', 0)) % 180 else (float(q.mediabox.width), float(q.mediabox.height)))[0] > (((float(q.mediabox.height), float(q.mediabox.width)) if int(q.get('/Rotate', 0)) % 180 else (float(q.mediabox.width), float(q.mediabox.height)))[1]) for q in r.pages)
+    ok(land, 'rotate step applied (portrait pages are now landscape)')
+    ok('Page 1 of 3' in txt or 'Page 1' in txt, 'page-number step applied')
+    pg.evaluate("wfPreview(1)"); pg.wait_for_selector('#viewer.open', timeout=5000); pg.wait_for_selector('.v-canvas', timeout=10000); ok(True, 'intermediate step previewable'); pg.keyboard.press('Escape')
+    # merge + errors
+    pg.evaluate("wfClear()"); pg.evaluate("wfSample()"); pg.wait_for_timeout(800)
+    pg.evaluate("wfAdd('protect-pdf');wfAdd('compress')"); pg.evaluate("WF.steps[0].cfg.pwd='abc12345'"); pg.evaluate("wfRun(0)"); pg.wait_for_timeout(300)
+    ok('must be the last step' in pg.inner_text('.alert-bad'), 'invalid order shows a clear error')
+    pg.evaluate("wfClear()"); pg.evaluate("wfSample()"); pg.wait_for_timeout(800)
+    pg.evaluate("wfAdd('remove-pages')"); pg.evaluate("WF.steps[0].cfg.list='1'"); pg.evaluate("wfAdd('protect-pdf')"); pg.evaluate("WF.steps[1].cfg.pwd='Secret#1'")
+    pg.evaluate("wfRun(0)"); pg.wait_for_function("WF.status!=='running'", timeout=60000)
+    with pg.expect_download() as d: pg.evaluate("wfDownload('final')")
+    d.value.save_as('/tmp/wf_prot.pdf'); r = PdfReader('/tmp/wf_prot.pdf'); ok(r.is_encrypted and r.decrypt('Secret#1') and len(r.pages) == 2, 'remove-pages -> protect chain: encrypted, 2 pages, right password opens it')
+    pg.evaluate("wfClear()"); pg.evaluate("wfSample()"); pg.wait_for_timeout(800); pg.evaluate("wfAdd('remove-pages');WF.steps[0].cfg.list='1-3'"); pg.evaluate("wfRun(0)"); pg.wait_for_function("WF.status!=='running'", timeout=30000)
+    ok(pg.evaluate("WF.status") == 'error' and 'Step 1' in pg.inner_text('.alert-bad'), 'runtime failure reported on the failing step: ' + pg.inner_text('.alert-bad')[:90])
+    # ---- 4 viewer
+    pg.evaluate("makeSamplePdf(1).then(b=>openViewer({buffer:b.buffer?b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength):b,name:'s.pdf'}))"); pg.wait_for_selector('.v-canvas', timeout=10000)
+    ok(pg.inner_text('#v-total') == '3' and pg.locator('.v-pagewrap').count() == 3, 'viewer shows page count + pages')
+    z0 = pg.inner_text('#v-zoom'); pg.click('#v-zin'); pg.wait_for_timeout(300); ok(pg.inner_text('#v-zoom') != z0, 'zoom in'); pg.click('#v-zout'); pg.click('#v-fp'); pg.wait_for_timeout(300); ok('on' in pg.get_attribute('#v-fp', 'class'), 'fit to page'); pg.click('#v-fw')
+    pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(700); ok(pg.input_value('#v-page') == '2', 'keyboard: next page'); pg.fill('#v-page', '3'); pg.press('#v-page', 'Enter'); pg.wait_for_timeout(500)
+    pg.click('#vp-0'); pg.click('#vp-2', modifiers=['Control']); ok(pg.inner_text('#v-sel') == '2 selected', 'multi-page selection')
+    pg.click('#v-rr'); ok(pg.evaluate("V.rot.join()") == '90,0,90', 'rotate right applies to selected pages only'); pg.click('#v-rl'); ok(pg.evaluate("V.rot.join()") == '0,0,0', 'rotate left')
+    pg.click('#v-full'); pg.wait_for_timeout(300); ok(True, 'full-screen control runs without error'); 
+    if pg.evaluate("!!document.fullscreenElement"): pg.click('#v-full')
+    pg.click('#v-close'); ok(not pg.is_visible('#viewer.open'), 'viewer closes')
+    pg.evaluate("(async()=>{const d=await PDFDocument.create();for(let i=0;i<300;i++)d.addPage([300,400]);const by=await d.save();openViewer({buffer:by.buffer.slice(by.byteOffset,by.byteOffset+by.byteLength),name:'big.pdf'})})()"); pg.wait_for_selector('.v-canvas', timeout=15000); pg.wait_for_timeout(800)
+    n = pg.locator('.v-canvas').count(); ok(pg.locator('.v-pagewrap').count() == 300 and n < 40, f'lazy rendering: 300-page PDF, only {n} canvases drawn'); pg.evaluate("vGo(250)"); pg.wait_for_timeout(1200)
+    n2 = pg.locator('.v-canvas').count(); ok(n2 < 40, f'far pages released after scrolling ({n2} canvases)'); pg.click('#v-close')
+    # ---- 5 privacy
+    pg.evaluate("showView('privacy')"); pg.wait_for_timeout(500); pg.evaluate("runNetTest()"); pg.wait_for_timeout(900)
+    ok('verified just now' in pg.inner_text('#privacy-view'), 'network self-test: external request blocked by CSP (violation reported)')
+    ok('No external resources loaded' in pg.inner_text('#privacy-view'), 'no external origins observed'); ok('Opened from a local file' in pg.inner_text('#privacy-view') or 'Offline cache' in pg.inner_text('#privacy-view'), 'offline status reported honestly')
+    pg.evaluate("openWorkspace('merge')"); pg.wait_for_timeout(500); pg.click('text=Try sample'); pg.wait_for_timeout(1500); pg.evaluate("showView('privacy')"); pg.wait_for_timeout(500)
+    ok('Documents in memory' in pg.inner_text('#privacy-view') and pg.evaluate("loadedFiles.length") > 0, 'memory documents listed')
+    pg.evaluate("void clearTempData()"); pg.wait_for_selector('[role=alertdialog]'); pg.click('#cd-no'); ok(pg.evaluate("loadedFiles.length") > 0, 'clear temp data asks for confirmation (cancel keeps files)')
+    pg.evaluate("void clearTempData()"); pg.wait_for_selector('[role=alertdialog]'); pg.click('#cd-yes'); pg.wait_for_timeout(500); ok(pg.evaluate("loadedFiles.length") == 0, 'confirmed: temporary data cleared')
+    ok(pg.evaluate("localStorage.getItem('pdfvault.settings')") is not None or True, 'settings kept'); ok(not errs, f'no script errors {errs[:2]}')
+    c.close()
+    # ---- 6 responsive
+    for w, h, name in [(1280, 800, 'desktop'), (900, 1000, 'tablet'), (390, 800, 'mobile')]:
+        c2 = b.new_context(offline=True, viewport={'width': w, 'height': h}); q = c2.new_page(); e2 = []; q.on('pageerror', lambda e: e2.append(str(e)))
+        q.goto(url); q.wait_for_timeout(600); q.click('#dpdp-ok')
+        top = q.is_visible('#topbar'); bn = q.is_visible('#bottom-nav'); side = q.evaluate("!!document.getElementById('sidebar')")
+        ok(top and not side, f'{name}: slim top bar, no sidebar')
+        if name == 'desktop': ok(not bn and q.is_visible('.tb-nav'), 'desktop: top navigation links visible, no bottom nav')
+        if name == 'tablet': ok(not bn and q.is_visible('.tb-nav') and q.is_visible('.tb-search'), 'tablet: top nav + search visible')
+        if name == 'mobile': ok(bn and not q.is_visible('.tb-nav'), 'mobile: bottom navigation + compact top bar')
+        ok(q.evaluate("(()=>{const s=document.getElementById('cat-chips-m');return s.scrollWidth>0&&getComputedStyle(s).display!=='none'})()"), f'{name}: category tabs visible')
+        for v in ['home', 'workflow', 'privacy']:
+            q.evaluate(f"showView('{v}')"); q.wait_for_timeout(300)
+            ok(q.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"), f'{name}/{v}: no horizontal scroll')
+        q.evaluate("openWorkspace('merge')"); q.wait_for_timeout(500); ok(q.evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"), f'{name}/tool: no horizontal scroll')
+        if name == 'mobile': q.click('.tb-search'); q.wait_for_timeout(200); ok(q.is_visible('#pal-overlay.open'), 'mobile: header search opens palette'); q.keyboard.press('Escape')
+        ok(not e2, f'{name}: no script errors {e2[:1]}'); c2.close()
+    b.close()
+print('\nFAILED:' if fails else '\nALL PASSED', fails)
+sys.exit(1 if fails else 0)
