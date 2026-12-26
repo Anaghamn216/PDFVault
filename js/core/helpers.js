@@ -6,13 +6,17 @@
 const { PDFDocument, StandardFonts, rgb, degrees, PDFName, PDFNumber, PDFRawStream, PDFArray } = PDFLib;
 const $ = (id) => document.getElementById(id);
 
-/* ---- pdf.js: worker is bundled inline and started from a local blob ---- */
-try {
-  const workerSrc = window.__PDFJS_WORKER_SRC;
-  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
-} catch (e) { console.warn('pdf.js worker setup failed', e); }
+/* ---- pdf.js: the 1 MB worker is loaded only when a PDF is first opened, so the app starts quickly ---- */
+let _pdfWorker = null;
+function ensurePdfWorker() {
+  return (_pdfWorker ||= loadScript('lib/pdf.worker.js').then(() => {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([window.__PDFJS_WORKER_SRC], { type: 'text/javascript' }));
+    delete window.__PDFJS_WORKER_SRC;
+  }).catch((e) => { _pdfWorker = null; throw e; }));
+}
 
 async function safeLoadPdfJs(buffer, password) {
+  await ensurePdfWorker();
   const params = () => ({ data: new Uint8Array(buffer.slice(0)), password, isEvalSupported: false });
   return await pdfjsLib.getDocument(params()).promise;
 }

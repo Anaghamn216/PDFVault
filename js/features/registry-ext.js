@@ -2,7 +2,7 @@
 /* Shared tool registry helpers: keywords for search + the list of tools the Workflow builder can chain.
    TOOLS (js/core/registry.js) stays the single source of truth for id/name/description/category/icon. */
 const TOOL_KEYWORDS = {
-  'ocr-pdf': 'scan text recognise recognize searchable hindi', 'pdf-to-pdfa': 'archive pdfa long term standard', 'pdf-forms': 'fill form fields checkbox application',
+  'ocr-pdf': 'scan text recognise recognize searchable hindi kannada ಕನ್ನಡ', 'pdf-to-pdfa': 'archive pdfa long term standard', 'pdf-forms': 'fill form fields checkbox application',
   'merge': 'combine join concatenate append together', 'split': 'divide cut separate pages ranges zip', 'remove-pages': 'delete discard drop pages trash',
   'extract-pages': 'pull select pick pages subset', 'organize-pdf': 'reorder arrange sort pages rearrange', 'scan-to-pdf': 'camera scanner photo image capture document',
   'compress': 'shrink reduce size smaller optimise optimize', 'repair': 'fix damaged corrupt recover broken', 'pdf-to-jpg': 'image png picture export render',

@@ -27,7 +27,7 @@ const TOOLS = [
   { id: 'compress', cat: 'optimize', name: 'Compress PDF', desc: 'Shrink file size by recompressing the images inside your PDF.', icon: 'fa-compress', exts: PDF_EXT, multi: false, btn: 'Compress PDF', pick: 'Select PDF file' },
   { id: 'repair', cat: 'optimize', name: 'Repair PDF', desc: 'Rebuild a damaged PDF structure and recover the readable pages.', icon: 'fa-screwdriver-wrench', exts: PDF_EXT, multi: false, btn: 'Repair PDF', pick: 'Select PDF file' },
 
-  { id: 'ocr-pdf', cat: 'optimize', name: 'OCR PDF', desc: 'Make scans and photos searchable and copyable (English and Hindi), fully offline.', icon: 'fa-scan-text', exts: ['pdf', ...IMG_EXT], multi: false, btn: 'Run OCR', pick: 'Select PDF or image' },
+  { id: 'ocr-pdf', cat: 'optimize', name: 'OCR PDF', desc: 'Make scans and photos searchable and copyable (English, Kannada and Hindi), fully offline.', icon: 'fa-scan-text', exts: ['pdf', ...IMG_EXT], multi: false, btn: 'Run OCR', pick: 'Select PDF or image' },
 
   // ---- From PDF
   { id: 'pdf-to-jpg', cat: 'from-pdf', name: 'PDF to JPG', desc: 'Turn every page into a JPG or PNG image, bundled in a ZIP.', icon: 'fa-image', exts: PDF_EXT, multi: false, btn: 'Convert to images', pick: 'Select PDF file' },

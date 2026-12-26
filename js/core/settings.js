@@ -1,6 +1,7 @@
 'use strict';
 /* PDFVault settings: appearance (mode, colour theme, font, size, background, corners, contrast),
    behaviour, privacy, and data tools. Everything is stored locally in this browser only. */
+const APP_VERSION = '8.1'; // shown in Settings; change it together with CACHE in sw.js
 const THEMES = {
   signal: ['Signal', '#047857', '#0d9488'], ultramarine: ['Ultramarine', '#2563eb', '#7c3aed'], ember: ['Ember', '#ea580c', '#e11d48'],
   orchid: ['Orchid', '#a21caf', '#db2777'], citron: ['Citron', '#4d7c0f', '#16a34a'], mono: ['Mono', '#18181b', '#52525b'],
@@ -72,6 +73,7 @@ function renderSettings() {
     h += `<p class="shint">${n} small preference item(s) stored in this browser. Documents are stored only if you put them in My Files.</p><div class="row"><button type="button" onclick="exportSettings()"><i class="fa-solid fa-file-export"></i> Export settings</button><button type="button" onclick="$('set-import').click()"><i class="fa-solid fa-file-import"></i> Import settings</button><input id="set-import" type="file" accept=".json,application/json" class="hidden" onchange="importSettings(this.files[0])" /></div>`;
     h += '<div class="row"><button type="button" onclick="resetSettings()"><i class="fa-solid fa-rotate-left"></i> Restore defaults</button><button type="button" class="danger" onclick="clearLocalData()"><i class="fa-solid fa-trash"></i> Clear all saved data</button></div>';
   }
+  h += `<p class="shint" id="app-version" style="text-align:center">PDFVault · App Version ${APP_VERSION}</p>`;
   $('settings-body').innerHTML = h;
 }
 function openSettings() { _setLast = document.activeElement; renderSettings(); $('settings-overlay').classList.add('open'); $('set-close').focus(); }

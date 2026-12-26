@@ -119,11 +119,12 @@ function renderToolOptions(id) {
     'compress': o.select('opt-compress-level', 'Compression level', [['recommended', 'Recommended — good quality, good savings'], ['extreme', 'Extreme — smallest file, lower quality'], ['less', 'Light — best quality, smaller savings']])
       + o.check('opt-compress-flatten', 'Also flatten pages to images (maximum shrink)')
       + o.note('Embedded JPEG images are recompressed and the file structure is optimised; text stays selectable. If nothing can be saved, your original is kept untouched.'),
-    'ocr-pdf': o.select('opt-ocr-lang', 'Language in the document', [['eng', 'English'], ['hin', 'Hindi (हिन्दी)'], ['eng+hin', 'English + Hindi']])
+    'ocr-pdf': o.select('opt-ocr-lang', 'Language in the document', [['eng', 'English'], ['kan', 'Kannada (ಕನ್ನಡ)'], ['eng+kan', 'English + Kannada'], ['hin', 'Hindi (हिन्दी)'], ['eng+hin', 'English + Hindi']])
+      + o.select('opt-ocr-speed', 'Speed', [['220', 'Fast — clear printed pages'], ['300', 'Most accurate — small or faint text']])
       + o.select('opt-ocr-out', 'Output', [['pdf', 'Searchable PDF'], ['txt', 'Plain text (.txt)']])
       + o.check('opt-ocr-skip', 'Skip pages that already have text', true)
       + o.note('Runs on this device; allow a few seconds per page. Clear, upright scans give the best results.'),
-    'pdf-to-pdfa': o.select('opt-pdfa-ocr', 'Searchable text (OCR)', [['eng', 'Yes — English'], ['hin', 'Yes — Hindi'], ['eng+hin', 'Yes — English + Hindi'], ['', 'No — images only (fastest)']])
+    'pdf-to-pdfa': o.select('opt-pdfa-ocr', 'Searchable text (OCR)', [['eng', 'Yes — English'], ['kan', 'Yes — Kannada'], ['eng+kan', 'Yes — English + Kannada'], ['hin', 'Yes — Hindi'], ['eng+hin', 'Yes — English + Hindi'], ['', 'No — images only (fastest)']])
       + o.note('Pages are rebuilt as images so the file meets PDF/A-2b. Links, forms and vector text are not carried over; the OCR option adds searchable text back.'),
     'pdf-forms': o.select('opt-form-type', 'New field to draw', [['text', 'Text box'], ['check', 'Checkbox']])
       + `<button type="button" onclick="undoFormField()" class="btn-soft w-full !py-2 text-xs"><i class="fa-solid fa-rotate-left"></i> Undo new field on this page</button>`

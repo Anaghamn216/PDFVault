@@ -1,7 +1,6 @@
 'use strict';
 /* Offline OCR (Tesseract). Engine and language data are bundled; nothing is fetched from the network.
    The engine runs in a worker built from a local blob, which also serves the language data from memory. */
-const OCR_LANGS = { eng: 'English', hin: 'Hindi (हिन्दी)', 'eng+hin': 'English + Hindi' };
 async function makeOcrWorker(choice, onStatus) {
   const langs = choice.split('+');
   await loadScript('lib/ocr/engine.js');
@@ -31,4 +30,26 @@ async function overlayText(doc, page, textPdf) {
   const W = ang % 180 ? box.h : box.w, H = ang % 180 ? box.w : box.h;
   const at = { 0: [box.x, box.y], 90: [box.x + box.w, box.y], 180: [box.x + box.w, box.y + box.h], 270: [box.x, box.y + box.h] }[ang];
   page.drawPage(emb, { x: at[0], y: at[1], width: W, height: H, rotate: degrees(ang) });
+}
+
+/* A small pool of OCR engines, kept ready between runs (starting one takes a few seconds).
+   It is freed after two idle minutes, and at once on Cancel or error. */
+let _ocrPool = null, _ocrIdle = null;
+function ocrPoolSize(pages) {
+  const cores = navigator.hardwareConcurrency || 2, mem = navigator.deviceMemory || 4;
+  return Math.max(1, Math.min(pages, mem >= 4 ? Math.floor(cores / 2) : 1, mem >= 8 ? 4 : 2));
+}
+async function getOcrPool(lang, size) {
+  clearTimeout(_ocrIdle);
+  if (_ocrPool && _ocrPool.lang !== lang) dropOcrPool();
+  _ocrPool ||= { lang, workers: [] };
+  const pool = _ocrPool;
+  while (pool.workers.length < size) pool.workers.push(await makeOcrWorker(lang));
+  return pool.workers.slice(0, size);
+}
+function releaseOcrPool() { clearTimeout(_ocrIdle); _ocrIdle = setTimeout(dropOcrPool, 120000); }
+function dropOcrPool() {
+  clearTimeout(_ocrIdle);
+  if (_ocrPool) for (const w of _ocrPool.workers) w.terminate();
+  _ocrPool = null;
 }

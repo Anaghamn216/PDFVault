@@ -18,7 +18,7 @@ The app icon (`assets/icon.svg` and the PNG sizes) is original artwork made for 
 
 ## Version 4
 - **My Files** — folders kept in this browser (IndexedDB): import, scan, view, rename, move, download, share, and open any file in a tool. Results of tools opened from a folder are saved back into it. Files are not encrypted by the app.
-- **New tools** — OCR PDF (English, Hindi), PDF to PDF/A-2b (image-based; not yet checked with a PDF/A validator), PDF Forms (fill and add fields).
+- **New tools** — OCR PDF (English, Kannada, Hindi), PDF to PDF/A-2b (image-based; not yet checked with a PDF/A validator), PDF Forms (fill and add fields).
 - **Organize PDF** — drag to reorder (mouse and touch), add blank pages.
 - **Phone layout, downloads and install** — main action button stays in reach, Share button, iPhone home-screen saving, full-bleed app icons, Install button. Installing needs the app served over https.
 - **OCR languages** — add `lib/ocr/lang-<code>.js` (base64 of `<code>.traineddata.gz` from `@tesseract.js-data/<code>`) and list it in `js/shared/ocr.js` and the option menus. Engine: Tesseract.js (Apache-2.0).
@@ -88,3 +88,9 @@ See `docs/TEST_REPORT.md` for results and what was **not** tested (large files, 
 
 ## Licenses
 App code: MIT. Bundled libraries and fonts (Inter, Font Awesome Free, PDF.js, pdf-lib, JSZip, SheetJS, mammoth, PptxGenJS, jsPDF, html2canvas) keep their own licenses, included in their files under `lib/` and `css/`.
+
+## Version 8
+- **Faster start:** scripts no longer block the page; the PDF engine worker, fonts and large tool files load after the first screen.
+- **OCR:** Kannada and English + Kannada added, with a Fast / Most accurate choice. Several pages are read in parallel on capable devices.
+- **Device folder:** in My Files, choose a folder and files are saved there as normal files (`<folder>/PDFVault/`). Needs a browser with folder access (desktop Chrome or Edge, and newer Chrome on Android). iPhone, iPad and Firefox keep using browser storage.
+- Releasing an update: change `CACHE` in `sw.js` and `APP_VERSION` in `js/core/settings.js`. Change `LIB_CACHE` only if a file in `lib/` changes.

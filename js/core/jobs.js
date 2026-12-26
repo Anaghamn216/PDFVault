@@ -13,11 +13,19 @@ function completeJob(data, fileName, mime, summary) {
   share.classList.toggle('hidden', !canShareFile(blob, fileName));
   share.onclick = () => shareBlob(lastResultBlob, lastResultName);
   $('save-files-btn').onclick = () => saveResultToMyFiles(lastResultBlob, lastResultName);
-  if (workFolder) storeInFolder(workFolder, blob, fileName);
-  if (SETTINGS.autoDownload && !iosHomeScreen) { downloadBlob(blob, fileName); toast(`Downloading ${fileName}`, 'success'); }
-  else toast(`${fileName} is ready — tap Download to save it.`, 'success');
+  deliverResult(blob, fileName);
   afterJob();
   requestAnimationFrame(() => $('download-card').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+}
+/* With a device folder connected, the result is written there; a browser download is only the fallback. */
+async function deliverResult(blob, fileName) {
+  const folder = workFolder;
+  if (await DeviceStore.connected()) {
+    if (folder) { if (await storeInFolder(folder, blob, fileName)) return; }
+    else if (DeviceStore.autoSave() && (await DeviceStore.saveResult(blob, fileName))) return;
+  } else if (folder) storeInFolder(folder, blob, fileName);
+  if (SETTINGS.autoDownload && !iosHomeScreen) { downloadBlob(blob, fileName); toast(`Downloading ${fileName}`, 'success'); }
+  else toast(`${fileName} is ready — tap Download to save it.`, 'success');
 }
 /* An iPhone/iPad home-screen app cannot save through a plain link, so it uses the system share sheet. */
 const iosHomeScreen = !!navigator.standalone;
@@ -47,6 +55,9 @@ async function runCurrentTool() {
     toast('Select a file first (or click "Try sample").', 'error');
     return;
   }
+  // ask for folder access now, while this is still a direct tap (browsers require that)
+  if (DeviceStore.isOn() && (workFolder || DeviceStore.autoSave())) await DeviceStore.ensureAccess();
+  if (busy) return;
   busy = true; jobCtl.cancel = false;
   document.body.classList.add('busy');
   $('action-btn').disabled = true; $('cancel-btn').classList.remove('hidden'); $('cancel-btn').innerHTML = '<i class="fa-solid fa-ban"></i> Cancel';

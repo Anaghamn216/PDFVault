@@ -18,21 +18,34 @@ RUNNERS['ocr-pdf'] = async function () {
     doc = await PDFDocument.load(await doc.save());
   }
   updateProgress(8, 'Starting the OCR engine…');
-  const worker = await makeOcrWorker(lang);
-  const texts = [];
-  let done = 0, skipped = 0;
-  try {
-    for (let i = 1; i <= pdf.numPages; i++) {
-      updateProgress(10 + ((i - 1) / pdf.numPages) * 85, `Reading page ${i} of ${pdf.numPages}…`);
-      const lines = await extractPageLines(pdf, i);
-      const existing = lines.map((l) => l.text).join('\n');
-      if (skip && existing.replace(/\s/g, '').length > 20) { texts.push(existing); skipped++; continue; }
-      const { canvas, vp } = await renderPageToCanvas(pdf, i, 300 / 72);
-      const r = await ocrCanvas(worker, canvas, 72 * vp.scale);
-      await overlayText(doc, doc.getPage(i - 1), r.pdf);
-      texts.push(r.text.trim()); done++;
-    }
-  } finally { worker.terminate(); }
+  const dpi = +$('opt-ocr-speed')?.value || 300;
+  const texts = new Array(pdf.numPages).fill(''), todo = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const existing = skip ? (await extractPageLines(pdf, i)).map((l) => l.text).join('\n') : '';
+    if (existing.replace(/\s/g, '').length > 20) texts[i - 1] = existing; else todo.push(i);
+  }
+  const skipped = pdf.numPages - todo.length, done = todo.length, layers = new Map();
+  if (todo.length) {
+    const workers = await getOcrPool(lang, ocrPoolSize(todo.length));
+    let next = 0, finished = 0, failed = false;
+    const label = () => updateProgress(10 + (finished / todo.length) * 80, `Reading text… ${finished} of ${todo.length} page(s) done`);
+    try {
+      label();
+      await Promise.all(workers.map(async (worker) => {
+        while (!failed && next < todo.length) {
+          const i = todo[next++];
+          const { canvas, vp } = await renderPageToCanvas(pdf, i, dpi / 72);
+          const r = await ocrCanvas(worker, canvas, 72 * vp.scale);
+          canvas.width = canvas.height = 0; // free the memory now
+          if (failed) return;
+          layers.set(i, r.pdf); texts[i - 1] = r.text.trim();
+          finished++; label();
+        }
+      }));
+    } catch (e) { failed = true; dropOcrPool(); throw e; }
+    releaseOcrPool();
+    for (const i of todo) await overlayText(doc, doc.getPage(i - 1), layers.get(i));
+  }
   const note = `Recognised ${done} page(s)` + (skipped ? `, kept ${skipped} that already had text` : '') + '.';
   if ($('opt-ocr-out').value === 'txt') {
     completeJob(new TextEncoder().encode(texts.join('\n\n')), `${baseName(f.name)}_text.txt`, 'text/plain', note);
